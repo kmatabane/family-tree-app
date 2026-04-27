@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import ReactFlow, {
   Background,
   Controls,
@@ -11,15 +11,15 @@ import ReactFlow, {
 import 'reactflow/dist/style.css'
 
 import MemberNode from '../components/MemberNode'
+import MemberFormModal from '../components/MemberFormModal'
+import { TreeContext } from '../context/TreeContext'
 import { useFamilyTree } from '../hooks/useFamilyTree'
 import styles from './TreeView.module.css'
 
-// Register the custom node type once, outside the component
 const NODE_TYPES = { memberNode: MemberNode }
 
 function FitOnLoad({ loaded }) {
   const { fitView } = useReactFlow()
-  // Fit the viewport the first time nodes arrive
   useMemo(() => {
     if (loaded) setTimeout(() => fitView({ padding: 0.15, duration: 400 }), 50)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -33,7 +33,25 @@ function TreeCanvas() {
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
 
-  // Sync hook data into react-flow state when it loads
+  // Modal state: null = closed, undefined = create, member object = edit
+  const [modalMember, setModalMember] = useState(null)
+  const [modalOpen,   setModalOpen]   = useState(false)
+
+  const openCreate = useCallback(() => {
+    setModalMember(null)
+    setModalOpen(true)
+  }, [])
+
+  const openEdit = useCallback((member) => {
+    setModalMember(member)
+    setModalOpen(true)
+  }, [])
+
+  const handleClose = useCallback(() => setModalOpen(false), [])
+
+  const handleSaved = useCallback(() => refresh(), [refresh])
+
+  // Sync hook data into react-flow state whenever it reloads
   useMemo(() => {
     setNodes(initialNodes)
     setEdges(initialEdges)
@@ -65,42 +83,55 @@ function TreeCanvas() {
   const isEmpty = nodes.length === 0
 
   return (
-    <div className={styles.canvasWrapper}>
-      {isEmpty && (
-        <div className={styles.emptyOverlay}>
-          <h3>No family members yet</h3>
-          <p>Add your first member to start building your tree.</p>
-        </div>
-      )}
+    <TreeContext.Provider value={{ openEdit }}>
+      <div className={styles.canvasWrapper}>
+        {isEmpty && (
+          <div className={styles.emptyOverlay}>
+            <h3>No family members yet</h3>
+            <p>Press <strong>+</strong> to add your first member.</p>
+          </div>
+        )}
 
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        nodeTypes={NODE_TYPES}
-        fitView
-        fitViewOptions={{ padding: 0.15 }}
-        minZoom={0.2}
-        maxZoom={2}
-        attributionPosition="bottom-left"
-      >
-        <Background color="#d1e7dd" gap={24} />
-        <Controls />
-        <MiniMap
-          nodeColor={() => '#2d6a4f'}
-          maskColor="rgba(248,249,250,0.7)"
-          style={{ border: '1px solid var(--color-border)', borderRadius: 6 }}
-        />
-        <FitOnLoad loaded={!loading && !isEmpty} />
-      </ReactFlow>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          nodeTypes={NODE_TYPES}
+          fitView
+          fitViewOptions={{ padding: 0.15 }}
+          minZoom={0.2}
+          maxZoom={2}
+          attributionPosition="bottom-left"
+        >
+          <Background color="#d1e7dd" gap={24} />
+          <Controls />
+          <MiniMap
+            nodeColor={() => '#2d6a4f'}
+            maskColor="rgba(248,249,250,0.7)"
+            style={{ border: '1px solid var(--color-border)', borderRadius: 6 }}
+          />
+          <FitOnLoad loaded={!loading && !isEmpty} />
+        </ReactFlow>
 
-      {/* FAB — Add Member (wired up fully in step 5) */}
-      <button className={styles.fab} title="Add family member" aria-label="Add family member">
-        +
-      </button>
-    </div>
+        <button
+          className={styles.fab}
+          onClick={openCreate}
+          title="Add family member"
+          aria-label="Add family member"
+        >
+          +
+        </button>
+      </div>
+
+      <MemberFormModal
+        open={modalOpen}
+        onClose={handleClose}
+        onSaved={handleSaved}
+        member={modalMember}
+      />
+    </TreeContext.Provider>
   )
 }
 
@@ -109,7 +140,9 @@ export default function TreeView() {
     <div className={styles.page}>
       <div className={styles.header}>
         <h2>Family Tree</h2>
-        <p className={styles.hint}>Click any member to view their profile. Drag to pan, scroll to zoom.</p>
+        <p className={styles.hint}>
+          Hover a member and click ✎ to edit · Click a card to view their profile · Drag to pan · Scroll to zoom
+        </p>
       </div>
 
       <ReactFlowProvider>
