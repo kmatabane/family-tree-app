@@ -12,8 +12,10 @@ import 'reactflow/dist/style.css'
 
 import MemberNode from '../components/MemberNode'
 import MemberFormModal from '../components/MemberFormModal'
+import RelationshipFormModal from '../components/RelationshipFormModal'
 import { TreeContext } from '../context/TreeContext'
 import { useFamilyTree } from '../hooks/useFamilyTree'
+import { buildEdge } from '../utils/treeLayout'
 import styles from './TreeView.module.css'
 
 const NODE_TYPES = { memberNode: MemberNode }
@@ -28,40 +30,56 @@ function FitOnLoad({ loaded }) {
 }
 
 function TreeCanvas() {
-  const { nodes: initialNodes, edges: initialEdges, loading, error, refresh } = useFamilyTree()
+  const {
+    nodes: initialNodes, edges: initialEdges,
+    members, relationships,
+    loading, error,
+    refresh, refreshSilent,
+  } = useFamilyTree()
 
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
 
-  // Modal state: null = closed, undefined = create, member object = edit
-  const [modalMember, setModalMember] = useState(null)
-  const [modalOpen,   setModalOpen]   = useState(false)
+  // ── Member modal ────────────────────────────────────────────────────────
+  const [memberModalOpen,   setMemberModalOpen]   = useState(false)
+  const [editingMember,     setEditingMember]      = useState(null)
 
   const openCreate = useCallback(() => {
-    setModalMember(null)
-    setModalOpen(true)
+    setEditingMember(null)
+    setMemberModalOpen(true)
   }, [])
 
   const openEdit = useCallback((member) => {
-    setModalMember(member)
-    setModalOpen(true)
+    setEditingMember(member)
+    setMemberModalOpen(true)
   }, [])
 
-  const handleClose = useCallback(() => setModalOpen(false), [])
+  const handleMemberClose = useCallback(() => setMemberModalOpen(false), [])
+  const handleMemberSaved = useCallback(() => refresh(), [refresh])
 
-  const handleSaved = useCallback(() => refresh(), [refresh])
+  // ── Relationship modal ──────────────────────────────────────────────────
+  const [relModalOpen, setRelModalOpen] = useState(false)
 
-  // Sync hook data into react-flow state whenever it reloads
+  const openAddRelationship = useCallback(() => setRelModalOpen(true), [])
+  const handleRelClose      = useCallback(() => setRelModalOpen(false), [])
+
+  const handleRelationshipSaved = useCallback((newRel) => {
+    // 1. Immediately add the edge so the tree updates without any spinner
+    setEdges((prev) => [...prev, buildEdge(newRel)])
+    // 2. Silent refresh re-runs dagre layout to account for new parent→child hierarchy
+    refreshSilent()
+  }, [setEdges, refreshSilent])
+
+  // ── Sync hook → react-flow state ────────────────────────────────────────
   useMemo(() => {
     setNodes(initialNodes)
     setEdges(initialEdges)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNodes, initialEdges])
 
-  const onConnect = useCallback(() => {
-    // Relationship creation handled in step 6
-  }, [])
+  const onConnect = useCallback(() => {}, [])
 
+  // ── Loading / error states ──────────────────────────────────────────────
   if (loading) {
     return (
       <div className={styles.centered}>
@@ -85,6 +103,19 @@ function TreeCanvas() {
   return (
     <TreeContext.Provider value={{ openEdit }}>
       <div className={styles.canvasWrapper}>
+
+        {/* ── Canvas toolbar ───────────────────────────── */}
+        <div className={styles.canvasToolbar}>
+          <button
+            className={styles.relBtn}
+            onClick={openAddRelationship}
+            disabled={members.length < 2}
+            title={members.length < 2 ? 'Add at least two members first' : 'Add a relationship'}
+          >
+            + Add Relationship
+          </button>
+        </div>
+
         {isEmpty && (
           <div className={styles.emptyOverlay}>
             <h3>No family members yet</h3>
@@ -115,6 +146,7 @@ function TreeCanvas() {
           <FitOnLoad loaded={!loading && !isEmpty} />
         </ReactFlow>
 
+        {/* FAB — Add Member */}
         <button
           className={styles.fab}
           onClick={openCreate}
@@ -125,11 +157,20 @@ function TreeCanvas() {
         </button>
       </div>
 
+      {/* ── Modals ───────────────────────────────────────────────────────── */}
       <MemberFormModal
-        open={modalOpen}
-        onClose={handleClose}
-        onSaved={handleSaved}
-        member={modalMember}
+        open={memberModalOpen}
+        onClose={handleMemberClose}
+        onSaved={handleMemberSaved}
+        member={editingMember}
+      />
+
+      <RelationshipFormModal
+        open={relModalOpen}
+        onClose={handleRelClose}
+        onSaved={handleRelationshipSaved}
+        members={members}
+        relationships={relationships}
       />
     </TreeContext.Provider>
   )
@@ -139,10 +180,12 @@ export default function TreeView() {
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h2>Family Tree</h2>
-        <p className={styles.hint}>
-          Hover a member and click ✎ to edit · Click a card to view their profile · Drag to pan · Scroll to zoom
-        </p>
+        <div>
+          <h2>Family Tree</h2>
+          <p className={styles.hint}>
+            Hover a node and click ✎ to edit · Click a card to view profile · Drag to pan · Scroll to zoom
+          </p>
+        </div>
       </div>
 
       <ReactFlowProvider>

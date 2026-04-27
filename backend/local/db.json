@@ -2,80 +2,47 @@
   "members": {
     "m-robert": {
       "id": "m-robert",
-      "firstName": "Robert",
-      "lastName": "Smith",
+      "firstName": "George",
+      "lastName": "Matabane",
       "dateOfBirth": "1940-06-12",
       "dateOfDeath": null,
       "bio": "Family patriarch. Retired engineer who loves woodworking.",
       "photoUrl": null,
       "gender": "male",
-      "createdAt": "2024-01-01T00:00:00.000Z"
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2026-04-27T14:23:48.746Z"
     },
     "m-eleanor": {
       "id": "m-eleanor",
-      "firstName": "Eleanor",
-      "lastName": "Smith",
+      "firstName": "Eva",
+      "lastName": "Matabane",
       "dateOfBirth": "1943-02-28",
       "dateOfDeath": null,
       "bio": "Retired school teacher. Avid gardener.",
       "photoUrl": null,
       "gender": "female",
-      "createdAt": "2024-01-01T00:00:00.000Z"
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2026-04-27T14:24:00.218Z"
     },
     "m-james": {
       "id": "m-james",
-      "firstName": "James",
-      "lastName": "Smith",
+      "firstName": "Muso",
+      "lastName": "Matabane",
       "dateOfBirth": "1968-11-03",
       "dateOfDeath": null,
       "bio": "Software engineer. Eldest child of Robert and Eleanor.",
       "photoUrl": null,
       "gender": "male",
-      "createdAt": "2024-01-01T00:00:00.000Z"
+      "createdAt": "2024-01-01T00:00:00.000Z",
+      "updatedAt": "2026-04-27T14:24:51.300Z"
     },
-    "m-sarah": {
-      "id": "m-sarah",
-      "firstName": "Sarah",
-      "lastName": "Smith",
-      "dateOfBirth": "1971-04-17",
-      "dateOfDeath": null,
-      "bio": "Architect. Married to James.",
-      "photoUrl": null,
-      "gender": "female",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "m-claire": {
-      "id": "m-claire",
-      "firstName": "Claire",
-      "lastName": "Dupont",
-      "dateOfBirth": "1972-09-05",
-      "dateOfDeath": null,
-      "bio": "Physician. Younger child of Robert and Eleanor.",
-      "photoUrl": null,
-      "gender": "female",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "m-oliver": {
-      "id": "m-oliver",
-      "firstName": "Oliver",
-      "lastName": "Smith",
-      "dateOfBirth": "1999-07-22",
-      "dateOfDeath": null,
-      "bio": "Student. Child of James and Sarah.",
-      "photoUrl": null,
-      "gender": "male",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "m-lily": {
-      "id": "m-lily",
-      "firstName": "Lily",
-      "lastName": "Smith",
-      "dateOfBirth": "2002-03-11",
-      "dateOfDeath": null,
-      "bio": "High-school student. Child of James and Sarah.",
-      "photoUrl": null,
-      "gender": "female",
-      "createdAt": "2024-01-01T00:00:00.000Z"
+    "5b4bad90-1ad4-47fa-ab5e-6a799af8147a": {
+      "id": "5b4bad90-1ad4-47fa-ab5e-6a799af8147a",
+      "createdAt": "2026-04-27T14:25:09.793Z",
+      "firstName": "Mary",
+      "lastName": "Petlele",
+      "dateOfBirth": "2026-04-29",
+      "updatedAt": "2026-04-27T14:25:54.118Z"
     }
   },
   "relationships": {
@@ -100,54 +67,12 @@
       "type": "parent",
       "createdAt": "2024-01-01T00:00:00.000Z"
     },
-    "r-4": {
-      "id": "r-4",
+    "79905167-4814-43b4-8ab9-35bdbab9f53b": {
+      "id": "79905167-4814-43b4-8ab9-35bdbab9f53b",
+      "createdAt": "2026-04-27T14:33:09.623Z",
       "fromId": "m-robert",
-      "toId": "m-claire",
-      "type": "parent",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "r-5": {
-      "id": "r-5",
-      "fromId": "m-eleanor",
-      "toId": "m-claire",
-      "type": "parent",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "r-6": {
-      "id": "r-6",
-      "fromId": "m-james",
-      "toId": "m-sarah",
-      "type": "spouse",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "r-7": {
-      "id": "r-7",
-      "fromId": "m-james",
-      "toId": "m-oliver",
-      "type": "parent",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "r-8": {
-      "id": "r-8",
-      "fromId": "m-sarah",
-      "toId": "m-oliver",
-      "type": "parent",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "r-9": {
-      "id": "r-9",
-      "fromId": "m-james",
-      "toId": "m-lily",
-      "type": "parent",
-      "createdAt": "2024-01-01T00:00:00.000Z"
-    },
-    "r-10": {
-      "id": "r-10",
-      "fromId": "m-sarah",
-      "toId": "m-lily",
-      "type": "parent",
-      "createdAt": "2024-01-01T00:00:00.000Z"
+      "toId": "5b4bad90-1ad4-47fa-ab5e-6a799af8147a",
+      "type": "parent"
     }
   }
 }
