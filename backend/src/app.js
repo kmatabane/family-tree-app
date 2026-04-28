@@ -4,6 +4,7 @@ import cors from 'cors'
 import membersRouter from './routes/members.js'
 import relationshipsRouter from './routes/relationships.js'
 import { requestLogger } from './middleware/requestLogger.js'
+import { requireAuth } from './middleware/auth.js'
 import { errorHandler } from './middleware/errorHandler.js'
 
 const app = express()
@@ -18,9 +19,9 @@ app.get('/health', (_req, res) =>
   res.json({ status: 'ok', db: process.env.USE_LOCAL_DB === 'true' ? 'local' : 'dynamodb' }),
 )
 
-// API routes
-app.use('/api/members', membersRouter)
-app.use('/api/relationships', relationshipsRouter)
+// API routes — protected by Cognito JWT (bypassed in local dev mode)
+app.use('/api/members', requireAuth, membersRouter)
+app.use('/api/relationships', requireAuth, relationshipsRouter)
 
 // 404 fallback — must be before errorHandler
 app.use((_req, res) =>

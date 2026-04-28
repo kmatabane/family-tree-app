@@ -1,3 +1,12 @@
+.auth-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-size: 1rem;
+  color: #6b7280;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
