@@ -43,6 +43,20 @@
       "lastName": "Petlele",
       "dateOfBirth": "2026-04-29",
       "updatedAt": "2026-04-27T14:25:54.118Z"
+    },
+    "cb208299-9814-4e2d-898c-32922169b705": {
+      "id": "cb208299-9814-4e2d-898c-32922169b705",
+      "createdAt": "2026-04-27T16:53:36.892Z",
+      "firstName": "Eddie",
+      "lastName": "Matabane",
+      "dateOfBirth": ""
+    },
+    "57ab6d4f-436f-43d0-bf97-dba7cb4277b4": {
+      "id": "57ab6d4f-436f-43d0-bf97-dba7cb4277b4",
+      "createdAt": "2026-04-27T16:53:51.484Z",
+      "firstName": "Mebra",
+      "lastName": "Matabane",
+      "dateOfBirth": ""
     }
   },
   "relationships": {
@@ -72,6 +86,27 @@
       "createdAt": "2026-04-27T14:33:09.623Z",
       "fromId": "m-robert",
       "toId": "5b4bad90-1ad4-47fa-ab5e-6a799af8147a",
+      "type": "parent"
+    },
+    "832dba70-849a-4c73-bcd1-4d05a2ee77e1": {
+      "id": "832dba70-849a-4c73-bcd1-4d05a2ee77e1",
+      "createdAt": "2026-04-27T14:34:26.026Z",
+      "fromId": "m-james",
+      "toId": "5b4bad90-1ad4-47fa-ab5e-6a799af8147a",
+      "type": "spouse"
+    },
+    "390e787e-8104-4e5c-9fe1-46446101202a": {
+      "id": "390e787e-8104-4e5c-9fe1-46446101202a",
+      "createdAt": "2026-04-27T16:54:05.776Z",
+      "fromId": "m-robert",
+      "toId": "57ab6d4f-436f-43d0-bf97-dba7cb4277b4",
+      "type": "parent"
+    },
+    "3c761455-3bda-43d3-b216-81a6db8470ae": {
+      "id": "3c761455-3bda-43d3-b216-81a6db8470ae",
+      "createdAt": "2026-04-27T16:54:21.577Z",
+      "fromId": "m-robert",
+      "toId": "cb208299-9814-4e2d-898c-32922169b705",
       "type": "parent"
     }
   }
