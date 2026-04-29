@@ -10,7 +10,8 @@ Globals:
     Environment:
       Variables:
         NODE_ENV: production
-        USE_LOCAL_DB: false
+        # Must be the string "false", not YAML boolean false
+        USE_LOCAL_DB: "false"
         AWS_REGION: !Ref AWS::Region
         DYNAMODB_MEMBERS_TABLE: !Ref MembersTable
         DYNAMODB_RELATIONSHIPS_TABLE: !Ref RelationshipsTable
@@ -26,10 +27,12 @@ Parameters:
   CorsOrigin:
     Type: String
     Default: "*"
-    Description: Allowed CORS origin for the API (set to CloudFront URL in prod)
+    Description: >
+      Allowed CORS origin for API Gateway responses.
+      Set to your CloudFront URL (https://xxxx.cloudfront.net) after first deploy.
 
 Resources:
-  # ── API ────────────────────────────────────────────────────────────────────
+  # ── API Gateway ────────────────────────────────────────────────────────────
   FamilyTreeApi:
     Type: AWS::Serverless::Api
     Properties:
@@ -70,6 +73,9 @@ Resources:
   # ── DynamoDB ───────────────────────────────────────────────────────────────
   MembersTable:
     Type: AWS::DynamoDB::Table
+    # Retain data if the stack is deleted or the table is replaced
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub family-tree-members-${Environment}
       BillingMode: PAY_PER_REQUEST
@@ -82,6 +88,8 @@ Resources:
 
   RelationshipsTable:
     Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       TableName: !Sub family-tree-relationships-${Environment}
       BillingMode: PAY_PER_REQUEST
@@ -97,22 +105,47 @@ Resources:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub family-tree-photos-${Environment}-${AWS::AccountId}
+      # Photos are served via direct S3 URL stored in member.photoUrl,
+      # so objects must be publicly readable.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        IgnorePublicAcls: false
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
       CorsConfiguration:
         CorsRules:
           - AllowedOrigins:
               - !Sub "${CorsOrigin}"
-            AllowedMethods: [GET, PUT, POST, DELETE, HEAD]
-            AllowedHeaders: ["*"]
+            AllowedMethods: [GET, PUT]
+            AllowedHeaders: ["Content-Type"]
+            ExposeHeaders: [ETag]
             MaxAge: 3000
+
+  PhotosBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PhotosBucket
+      PolicyDocument:
+        Statement:
+          - Sid: PublicRead
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${PhotosBucket.Arn}/*"
 
   # ── S3 (frontend) ──────────────────────────────────────────────────────────
   FrontendBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub family-tree-frontend-${Environment}-${AWS::AccountId}
-      WebsiteConfiguration:
-        IndexDocument: index.html
-        ErrorDocument: index.html
+      # Keep the bucket fully private — CloudFront OAC handles all reads.
+      # Do NOT add WebsiteConfiguration here: OAC uses the S3 REST endpoint
+      # (RegionalDomainName), not the website endpoint, and they conflict.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
 
   FrontendBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -120,16 +153,27 @@ Resources:
       Bucket: !Ref FrontendBucket
       PolicyDocument:
         Statement:
-          - Effect: Allow
+          - Sid: AllowCloudFrontOAC
+            Effect: Allow
             Principal:
               Service: cloudfront.amazonaws.com
             Action: s3:GetObject
             Resource: !Sub "${FrontendBucket.Arn}/*"
             Condition:
               StringEquals:
+                # Restricts access to this distribution only
                 AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${CloudFrontDistribution}"
 
   # ── CloudFront ─────────────────────────────────────────────────────────────
+  CloudFrontOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub family-tree-oac-${Environment}
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
   CloudFrontDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -139,15 +183,17 @@ Resources:
         HttpVersion: http2
         Origins:
           - Id: S3Origin
+            # REST endpoint required for OAC (not the website endpoint)
             DomainName: !GetAtt FrontendBucket.RegionalDomainName
             S3OriginConfig:
-              OriginAccessIdentity: ""
+              OriginAccessIdentity: ""  # empty = use OAC instead of legacy OAI
             OriginAccessControlId: !GetAtt CloudFrontOAC.Id
         DefaultCacheBehavior:
           TargetOriginId: S3Origin
           ViewerProtocolPolicy: redirect-to-https
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6  # CachingOptimized
           AllowedMethods: [GET, HEAD, OPTIONS]
+        # SPA fallback: return index.html on any 403/404 so React Router works
         CustomErrorResponses:
           - ErrorCode: 403
             ResponseCode: 200
@@ -155,15 +201,6 @@ Resources:
           - ErrorCode: 404
             ResponseCode: 200
             ResponsePagePath: /index.html
-
-  CloudFrontOAC:
-    Type: AWS::CloudFront::OriginAccessControl
-    Properties:
-      OriginAccessControlConfig:
-        Name: !Sub family-tree-oac-${Environment}
-        OriginAccessControlOriginType: s3
-        SigningBehavior: always
-        SigningProtocol: sigv4
 
   # ── Cognito ────────────────────────────────────────────────────────────────
   CognitoUserPool:
@@ -196,17 +233,25 @@ Outputs:
     Value: !Sub "https://${FamilyTreeApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
 
   CloudFrontUrl:
-    Description: CloudFront distribution URL
+    Description: CloudFront distribution URL (use as VITE_API_BASE_URL in frontend build)
     Value: !Sub "https://${CloudFrontDistribution.DomainName}"
 
   FrontendBucketName:
     Description: S3 bucket for frontend assets
     Value: !Ref FrontendBucket
 
+  PhotosBucketName:
+    Description: S3 bucket for member photos
+    Value: !Ref PhotosBucket
+
+  PhotosBucketUrl:
+    Description: Base URL for photos stored in S3
+    Value: !Sub "https://${PhotosBucket}.s3.${AWS::Region}.amazonaws.com"
+
   CognitoUserPoolId:
-    Description: Cognito User Pool ID
+    Description: Cognito User Pool ID (VITE_COGNITO_USER_POOL_ID / COGNITO_USER_POOL_ID)
     Value: !Ref CognitoUserPool
 
   CognitoClientId:
-    Description: Cognito App Client ID
+    Description: Cognito App Client ID (VITE_COGNITO_USER_POOL_CLIENT_ID / COGNITO_CLIENT_ID)
     Value: !Ref CognitoUserPoolClient

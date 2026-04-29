@@ -34,7 +34,7 @@
       "photoUrl": null,
       "gender": "male",
       "createdAt": "2024-01-01T00:00:00.000Z",
-      "updatedAt": "2026-04-27T14:24:51.300Z"
+      "updatedAt": "2026-04-29T08:40:24.561Z"
     },
     "5b4bad90-1ad4-47fa-ab5e-6a799af8147a": {
       "id": "5b4bad90-1ad4-47fa-ab5e-6a799af8147a",
@@ -57,7 +57,7 @@
       "firstName": "Mebra",
       "lastName": "Matabane",
       "dateOfBirth": ""
-    },
+    }
   },
   "relationships": {
     "r-1": {
