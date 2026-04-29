@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import Modal from './Modal'
-import { membersApi } from '../utils/api'
+import { membersApi, photosApi } from '../utils/api'
 import styles from './MemberFormModal.module.css'
 
 const EMPTY = {
@@ -27,9 +27,10 @@ export default function MemberFormModal({ open, onClose, onSaved, member }) {
   const [submitting, setSubmitting]       = useState(false)
   const [serverError, setServerError]     = useState(null)
 
-  const photoInputRef = useRef(null)
-  // Track object URL so we can revoke it when the modal closes
-  const objectUrlRef  = useRef(null)
+  const photoInputRef  = useRef(null)
+  const objectUrlRef   = useRef(null)
+  const [uploading, setUploading]       = useState(false)
+  const [uploadError, setUploadError]   = useState(null)
 
   const {
     register, handleSubmit, reset, setValue, watch, getValues,
@@ -41,6 +42,7 @@ export default function MemberFormModal({ open, onClose, onSaved, member }) {
     if (!open) return
     setConfirmDelete(false)
     setServerError(null)
+    setUploadError(null)
     reset(isEdit ? toFormValues(member) : EMPTY)
   }, [open, member, isEdit, reset])
 
@@ -54,15 +56,42 @@ export default function MemberFormModal({ open, onClose, onSaved, member }) {
 
   const photoUrl = watch('photoUrl')
 
-  function handlePhotoChange(e) {
+  async function handlePhotoChange(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    // Revoke previous object URL if one exists
+
+    // Show local preview instantly while the upload is in-flight
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current)
-    // Step 11 replaces this one line with an S3 presigned-URL upload
     const preview = URL.createObjectURL(file)
     objectUrlRef.current = preview
     setValue('photoUrl', preview, { shouldDirty: true })
+
+    setUploading(true)
+    setUploadError(null)
+    try {
+      const { uploadUrl, objectUrl } = await photosApi.presign(
+        file.name,
+        file.type,
+        member?.id || '',
+      )
+      // PUT directly to S3 — no auth header needed, URL is pre-signed
+      const res = await fetch(uploadUrl, {
+        method: 'PUT',
+        body: file,
+        headers: { 'Content-Type': file.type },
+      })
+      if (!res.ok) throw new Error(`S3 upload failed (${res.status})`)
+
+      // Swap preview for the permanent S3 URL
+      URL.revokeObjectURL(objectUrlRef.current)
+      objectUrlRef.current = null
+      setValue('photoUrl', objectUrl, { shouldDirty: true })
+    } catch (err) {
+      setUploadError(err.message || 'Photo upload failed — please try again')
+      // Leave preview in place so the user can see what they picked
+    } finally {
+      setUploading(false)
+    }
   }
 
   async function onSubmit(data) {
@@ -113,23 +142,27 @@ export default function MemberFormModal({ open, onClose, onSaved, member }) {
           <button
             type="button"
             className={styles.photoPreview}
-            onClick={() => photoInputRef.current?.click()}
+            onClick={() => !uploading && photoInputRef.current?.click()}
             aria-label="Upload photo"
+            disabled={uploading}
           >
             {photoUrl
-              ? <img src={photoUrl} alt="preview" className={styles.photoImg} />
+              ? <img src={photoUrl} alt="preview" className={`${styles.photoImg} ${uploading ? styles.photoUploading : ''}`} />
               : <span className={styles.photoIcon} aria-hidden>📷</span>
             }
+            {uploading && <span className={styles.photoSpinner} aria-label="Uploading…" />}
           </button>
           <div className={styles.photoMeta}>
             <button
               type="button"
               className={styles.photoLink}
-              onClick={() => photoInputRef.current?.click()}
+              onClick={() => !uploading && photoInputRef.current?.click()}
+              disabled={uploading}
             >
-              {photoUrl ? 'Change photo' : 'Upload photo'}
+              {uploading ? 'Uploading…' : photoUrl ? 'Change photo' : 'Upload photo'}
             </button>
             <span className={styles.photoHint}>JPG, PNG or WebP · max 5 MB</span>
+            {uploadError && <span className={styles.uploadError}>{uploadError}</span>}
             <input
               ref={photoInputRef}
               type="file"
@@ -251,7 +284,7 @@ export default function MemberFormModal({ open, onClose, onSaved, member }) {
             <button
               type="submit"
               className={styles.saveBtn}
-              disabled={submitting}
+              disabled={submitting || uploading}
             >
               {submitting ? 'Saving…' : isEdit ? 'Save changes' : 'Add member'}
             </button>

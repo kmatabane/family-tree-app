@@ -24,4 +24,9 @@ export const relationshipsApi = {
   delete: (id) => api.delete(`/relationships/${id}`),
 }
 
+export const photosApi = {
+  presign: (filename, contentType, memberId) =>
+    api.post('/photos/presign', { filename, contentType, memberId }).then((r) => r.data),
+}
+
 export default api
