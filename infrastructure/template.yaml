@@ -255,3 +255,7 @@ Outputs:
   CognitoClientId:
     Description: Cognito App Client ID (VITE_COGNITO_USER_POOL_CLIENT_ID / COGNITO_CLIENT_ID)
     Value: !Ref CognitoUserPoolClient
+
+  CloudFrontDistributionId:
+    Description: CloudFront distribution ID (needed for cache invalidation in deploy-frontend.sh)
+    Value: !Ref CloudFrontDistribution
