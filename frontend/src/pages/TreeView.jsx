@@ -1,7 +1,6 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import ReactFlow, {
   Background,
-  Controls,
   MiniMap,
   useNodesState,
   useEdgesState,
@@ -20,14 +19,121 @@ import styles from './TreeView.module.css'
 
 const NODE_TYPES = { memberNode: MemberNode }
 
+// ── Inline SVG icons ──────────────────────────────────────────────────────────
+
+const ZoomInIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+    stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <line x1="7" y1="2" x2="7" y2="12" />
+    <line x1="2" y1="7" x2="12" y2="7" />
+  </svg>
+)
+
+const ZoomOutIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+    stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <line x1="2" y1="7" x2="12" y2="7" />
+  </svg>
+)
+
+const FitViewIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="1,4 1,1 4,1" />
+    <polyline points="10,1 13,1 13,4" />
+    <polyline points="13,10 13,13 10,13" />
+    <polyline points="4,13 1,13 1,10" />
+  </svg>
+)
+
+const AddMemberIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    <circle cx="5.5" cy="4.5" r="2.5" />
+    <path d="M1 12.5c0-2.5 2-4 4.5-4" />
+    <line x1="11" y1="8" x2="11" y2="14" />
+    <line x1="8" y1="11" x2="14" y2="11" />
+  </svg>
+)
+
+const AddLinkIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 15 15" fill="none"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    <path d="M5.5 8a2.5 2.5 0 003.54.2l2-2a2.5 2.5 0 00-3.54-3.54L6.25 3.9" />
+    <path d="M9.5 7a2.5 2.5 0 00-3.54-.2l-2 2a2.5 2.5 0 003.54 3.54l1.25-1.24" />
+  </svg>
+)
+
+// ── Floating controls (needs useReactFlow → must be inside ReactFlowProvider) ─
+
+function FloatingControls({ onAddMember, onAddRelationship, canAddRel }) {
+  const { zoomIn, zoomOut, fitView } = useReactFlow()
+  return (
+    <div className={styles.controls}>
+      <div className={styles.ctrlGroup}>
+        <button
+          className={styles.ctrlBtn}
+          onClick={() => zoomIn({ duration: 200 })}
+          title="Zoom in"
+          aria-label="Zoom in"
+        >
+          <ZoomInIcon />
+        </button>
+        <button
+          className={styles.ctrlBtn}
+          onClick={() => zoomOut({ duration: 200 })}
+          title="Zoom out"
+          aria-label="Zoom out"
+        >
+          <ZoomOutIcon />
+        </button>
+        <button
+          className={styles.ctrlBtn}
+          onClick={() => fitView({ padding: 0.15, duration: 400 })}
+          title="Fit to screen"
+          aria-label="Fit to screen"
+        >
+          <FitViewIcon />
+        </button>
+      </div>
+
+      <div className={styles.ctrlGroup}>
+        <button
+          className={`${styles.ctrlBtn} ${styles.ctrlBtnAccent}`}
+          onClick={onAddMember}
+          title="Add family member"
+          aria-label="Add family member"
+        >
+          <AddMemberIcon />
+        </button>
+        <button
+          className={`${styles.ctrlBtn} ${styles.ctrlBtnAccent}`}
+          onClick={onAddRelationship}
+          disabled={!canAddRel}
+          title={canAddRel ? 'Add relationship' : 'Add at least 2 members first'}
+          aria-label="Add relationship"
+        >
+          <AddLinkIcon />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ── Auto-fit on first load ────────────────────────────────────────────────────
+
 function FitOnLoad({ loaded }) {
   const { fitView } = useReactFlow()
-  useMemo(() => {
-    if (loaded) setTimeout(() => fitView({ padding: 0.15, duration: 400 }), 50)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded])
+  useEffect(() => {
+    if (loaded) {
+      const t = setTimeout(() => fitView({ padding: 0.15, duration: 400 }), 50)
+      return () => clearTimeout(t)
+    }
+  }, [loaded, fitView])
   return null
 }
+
+// ── Main canvas ───────────────────────────────────────────────────────────────
 
 function TreeCanvas() {
   const {
@@ -40,37 +146,22 @@ function TreeCanvas() {
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
 
-  // ── Member modal ────────────────────────────────────────────────────────
-  const [memberModalOpen,   setMemberModalOpen]   = useState(false)
-  const [editingMember,     setEditingMember]      = useState(null)
+  // Member modal
+  const [memberModalOpen, setMemberModalOpen] = useState(false)
+  const [editingMember,   setEditingMember]   = useState(null)
 
-  const openCreate = useCallback(() => {
-    setEditingMember(null)
-    setMemberModalOpen(true)
-  }, [])
+  const openCreate = useCallback(() => { setEditingMember(null); setMemberModalOpen(true) }, [])
+  const openEdit   = useCallback((m) => { setEditingMember(m);  setMemberModalOpen(true) }, [])
 
-  const openEdit = useCallback((member) => {
-    setEditingMember(member)
-    setMemberModalOpen(true)
-  }, [])
-
-  const handleMemberClose = useCallback(() => setMemberModalOpen(false), [])
-  const handleMemberSaved = useCallback(() => refresh(), [refresh])
-
-  // ── Relationship modal ──────────────────────────────────────────────────
+  // Relationship modal
   const [relModalOpen, setRelModalOpen] = useState(false)
 
-  const openAddRelationship = useCallback(() => setRelModalOpen(true), [])
-  const handleRelClose      = useCallback(() => setRelModalOpen(false), [])
-
   const handleRelationshipSaved = useCallback((newRel) => {
-    // 1. Immediately add the edge so the tree updates without any spinner
     setEdges((prev) => [...prev, buildEdge(newRel)])
-    // 2. Silent refresh re-runs dagre layout to account for new parent→child hierarchy
     refreshSilent()
   }, [setEdges, refreshSilent])
 
-  // ── Sync hook → react-flow state ────────────────────────────────────────
+  // Sync hook data → react-flow state
   useMemo(() => {
     setNodes(initialNodes)
     setEdges(initialEdges)
@@ -79,7 +170,6 @@ function TreeCanvas() {
 
   const onConnect = useCallback(() => {}, [])
 
-  // ── Loading / error states ──────────────────────────────────────────────
   if (loading) {
     return (
       <div className={styles.centered}>
@@ -92,7 +182,7 @@ function TreeCanvas() {
   if (error) {
     return (
       <div className={styles.centered}>
-        <p className={styles.errorMsg}>Error: {error}</p>
+        <p className={styles.errorMsg}>Error loading tree</p>
         <button className={styles.retryBtn} onClick={refresh}>Retry</button>
       </div>
     )
@@ -104,22 +194,10 @@ function TreeCanvas() {
     <TreeContext.Provider value={{ openEdit }}>
       <div className={styles.canvasWrapper}>
 
-        {/* ── Canvas toolbar ───────────────────────────── */}
-        <div className={styles.canvasToolbar}>
-          <button
-            className={styles.relBtn}
-            onClick={openAddRelationship}
-            disabled={members.length < 2}
-            title={members.length < 2 ? 'Add at least two members first' : 'Add a relationship'}
-          >
-            + Add Relationship
-          </button>
-        </div>
-
         {isEmpty && (
           <div className={styles.emptyOverlay}>
             <h3>No family members yet</h3>
-            <p>Press <strong>+</strong> to add your first member.</p>
+            <p>Use the <strong>+</strong> button below to add your first member.</p>
           </div>
         )}
 
@@ -134,40 +212,34 @@ function TreeCanvas() {
           fitViewOptions={{ padding: 0.15 }}
           minZoom={0.2}
           maxZoom={2}
-          attributionPosition="bottom-left"
+          attributionPosition="top-left"
         >
           <Background color="#d1e7dd" gap={24} />
-          <Controls />
           <MiniMap
+            position="bottom-left"
             nodeColor={() => '#2d6a4f'}
             maskColor="rgba(248,249,250,0.7)"
-            style={{ border: '1px solid var(--color-border)', borderRadius: 6 }}
+            style={{ borderRadius: 8, border: '1px solid #dee2e6' }}
           />
-          <FitOnLoad loaded={!loading && !isEmpty} />
+          <FitOnLoad loaded={!isEmpty} />
         </ReactFlow>
 
-        {/* FAB — Add Member */}
-        <button
-          className={styles.fab}
-          onClick={openCreate}
-          title="Add family member"
-          aria-label="Add family member"
-        >
-          +
-        </button>
+        <FloatingControls
+          onAddMember={openCreate}
+          onAddRelationship={() => setRelModalOpen(true)}
+          canAddRel={members.length >= 2}
+        />
       </div>
 
-      {/* ── Modals ───────────────────────────────────────────────────────── */}
       <MemberFormModal
         open={memberModalOpen}
-        onClose={handleMemberClose}
-        onSaved={handleMemberSaved}
+        onClose={() => setMemberModalOpen(false)}
+        onSaved={() => refresh()}
         member={editingMember}
       />
-
       <RelationshipFormModal
         open={relModalOpen}
-        onClose={handleRelClose}
+        onClose={() => setRelModalOpen(false)}
         onSaved={handleRelationshipSaved}
         members={members}
         relationships={relationships}
@@ -176,18 +248,11 @@ function TreeCanvas() {
   )
 }
 
+// ── Page ──────────────────────────────────────────────────────────────────────
+
 export default function TreeView() {
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <h2>Family Tree</h2>
-          <p className={styles.hint}>
-            Hover a node and click ✎ to edit · Click a card to view profile · Drag to pan · Scroll to zoom
-          </p>
-        </div>
-      </div>
-
       <ReactFlowProvider>
         <TreeCanvas />
       </ReactFlowProvider>

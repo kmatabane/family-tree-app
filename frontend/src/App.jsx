@@ -19,7 +19,10 @@ export default function App() {
         <Route path="/sign-up" element={<SignUp />} />
         <Route path="/confirm-sign-up" element={<ConfirmSignUp />} />
 
-        {/* Protected app routes */}
+        {/* Tree — full-screen, no layout chrome */}
+        <Route path="/tree" element={<AuthGuard><TreeView /></AuthGuard>} />
+
+        {/* Everything else keeps the header/nav */}
         <Route
           path="/"
           element={
@@ -29,7 +32,6 @@ export default function App() {
           }
         >
           <Route index element={<Home />} />
-          <Route path="tree" element={<TreeView />} />
           <Route path="member/:id" element={<MemberProfile />} />
           <Route path="*" element={<NotFound />} />
         </Route>

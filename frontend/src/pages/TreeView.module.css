@@ -1,80 +1,28 @@
+/* ── Full-screen page ─────────────────────────────── */
 .page {
-  display: flex;
-  flex-direction: column;
-  height: calc(100vh - 60px - 4rem); /* viewport minus header and page padding */
-  min-height: 500px;
-}
-
-.header {
-  margin-bottom: 0.75rem;
-}
-
-.header h2 {
-  font-size: 1.4rem;
-  color: var(--color-primary-dark);
-}
-
-.hint {
-  font-size: 0.82rem;
-  color: var(--color-text-muted);
-  margin-top: 0.2rem;
-}
-
-/* react-flow canvas */
-.canvasWrapper {
-  flex: 1;
-  position: relative;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  position: fixed;
+  inset: 0;
   overflow: hidden;
-  background: #f0faf4;
-  display: flex;
-  flex-direction: column;
+  background: #f0faf4; /* warm bg comes in section 3 */
 }
 
-/* ── Canvas toolbar (inside canvas wrapper, above the flow) ── */
-.canvasToolbar {
-  position: absolute;
-  top: 0.75rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  display: flex;
-  gap: 0.5rem;
+.canvasWrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
 }
 
-.relBtn {
-  background: var(--color-surface);
-  border: 1.5px solid var(--color-primary-light);
-  color: var(--color-primary-dark);
-  padding: 0.4rem 0.9rem;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  box-shadow: var(--shadow);
-  transition: background 0.15s, border-color 0.15s;
-  white-space: nowrap;
-}
-
-.relBtn:hover:not(:disabled) {
-  background: #f0faf4;
-  border-color: var(--color-primary);
-}
-
-.relBtn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* ── States ─────────────────────────────────────── */
+/* ── Loading / error ─────────────────────────────── */
 .centered {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  height: 100%;
   color: var(--color-text-muted);
+  z-index: 20;
 }
 
 .spinner {
@@ -102,13 +50,12 @@
   border: none;
   border-radius: var(--radius);
   font-size: 0.9rem;
+  transition: opacity 0.15s;
 }
 
-.retryBtn:hover {
-  opacity: 0.9;
-}
+.retryBtn:hover { opacity: 0.88; }
 
-/* Empty state */
+/* ── Empty state ─────────────────────────────────── */
 .emptyOverlay {
   position: absolute;
   inset: 0;
@@ -128,34 +75,54 @@
   color: var(--color-text);
 }
 
-/* ── FAB ─────────────────────────────────────────── */
-.fab {
+/* ── Floating controls (bottom-right) ────────────── */
+.controls {
   position: absolute;
-  bottom: 1.25rem;
-  right: 1.25rem;
+  bottom: 1.5rem;
+  right: 1.5rem;
   z-index: 10;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: #fff;
-  font-size: 1.75rem;
-  line-height: 1;
-  border: none;
-  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Each visual group of buttons in a card */
+.ctrlGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 4px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+}
+
+.ctrlBtn {
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, transform 0.1s;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  color: #555;
+  transition: background 0.12s, color 0.12s;
+  padding: 0;
 }
 
-.fab:hover {
-  background: var(--color-primary-dark);
-  transform: scale(1.07);
+.ctrlBtn:hover:not(:disabled) {
+  background: #f3f3f3;
+  color: #222;
 }
 
-@media (max-width: 600px) {
-  .page {
-    height: calc(100vh - 60px - 2rem);
-  }
+.ctrlBtn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Accent variant for action buttons (add member / add relationship) */
+.ctrlBtnAccent:hover:not(:disabled) {
+  background: #f0faf4;
+  color: var(--color-primary);
 }
