@@ -1,11 +1,11 @@
 import dagre from '@dagrejs/dagre'
 
-export const NODE_WIDTH = 190
-export const NODE_HEIGHT = 72
+export const NODE_WIDTH  = 160   // matches MemberNode.module.css width: 160px
+export const NODE_HEIGHT = 54    // 8px padding + 36px avatar + 8px padding + 2px border
 
 const EDGE_STYLES = {
-  parent: { stroke: '#2d6a4f', strokeWidth: 2 },
-  spouse: { stroke: '#d4a373', strokeWidth: 2, strokeDasharray: '6 4' },
+  parent: { stroke: '#5C4A3A', strokeWidth: 2 },
+  spouse: { stroke: '#D4A853', strokeWidth: 2, strokeDasharray: '6 4' },
 }
 
 /**
@@ -24,9 +24,9 @@ export function buildEdge(rel) {
     target,
     type: isSpouse ? 'straight' : 'smoothstep',
     style: EDGE_STYLES[isSpouse ? 'spouse' : 'parent'],
-    markerEnd: isSpouse ? undefined : { type: 'ArrowClosed', color: '#2d6a4f' },
+    markerEnd: isSpouse ? undefined : { type: 'ArrowClosed', color: '#5C4A3A' },
     label: isSpouse ? '♥' : undefined,
-    labelStyle: { fontSize: 12, fill: '#d4a373' },
+    labelStyle: { fontSize: 12, fill: '#D4A853' },
     data: { relType: rel.type, relId: rel.id },
   }
 }

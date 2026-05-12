@@ -214,12 +214,12 @@ function TreeCanvas() {
           maxZoom={2}
           attributionPosition="top-left"
         >
-          <Background color="#d1e7dd" gap={24} />
+          <Background color="#D4C4B8" gap={24} />
           <MiniMap
             position="bottom-left"
-            nodeColor={() => '#2d6a4f'}
-            maskColor="rgba(248,249,250,0.7)"
-            style={{ borderRadius: 8, border: '1px solid #dee2e6' }}
+            nodeColor={() => '#C4714A'}
+            maskColor="rgba(250, 247, 242, 0.7)"
+            style={{ borderRadius: 8, border: '1px solid #E8DDD4' }}
           />
           <FitOnLoad loaded={!isEmpty} />
         </ReactFlow>

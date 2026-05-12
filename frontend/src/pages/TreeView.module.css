@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #f0faf4; /* warm bg comes in section 3 */
+  background: #FAF7F2;
 }
 
 .canvasWrapper {
@@ -112,8 +112,8 @@
 }
 
 .ctrlBtn:hover:not(:disabled) {
-  background: #f3f3f3;
-  color: #222;
+  background: #F5EDE6;
+  color: #2C2C2C;
 }
 
 .ctrlBtn:disabled {
@@ -123,6 +123,6 @@
 
 /* Accent variant for action buttons (add member / add relationship) */
 .ctrlBtnAccent:hover:not(:disabled) {
-  background: #f0faf4;
+  background: #FAF0E8;
   color: var(--color-primary);
 }

@@ -22,7 +22,7 @@
 
 .selected {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.18);
+  box-shadow: 0 0 0 3px rgba(196, 113, 74, 0.20);
 }
 
 /* ── React-flow handles ──────────────────────────── */
