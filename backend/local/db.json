@@ -57,6 +57,13 @@
       "firstName": "Mebra",
       "lastName": "Matabane",
       "dateOfBirth": ""
+    },
+    "991ab3b3-6038-4365-b47f-9093dee3a60f": {
+      "id": "991ab3b3-6038-4365-b47f-9093dee3a60f",
+      "createdAt": "2026-05-12T17:20:39.865Z",
+      "firstName": "Kabelo",
+      "lastName": "Matabane",
+      "dateOfBirth": "2001-06-21"
     }
   },
   "relationships": {
@@ -114,6 +121,20 @@
       "createdAt": "2026-04-28T19:18:25.394Z",
       "fromId": "m-eleanor",
       "toId": "cb208299-9814-4e2d-898c-32922169b705",
+      "type": "parent"
+    },
+    "72e2073e-dfdc-462c-abe6-53c99d011ee8": {
+      "id": "72e2073e-dfdc-462c-abe6-53c99d011ee8",
+      "createdAt": "2026-05-12T17:20:58.030Z",
+      "fromId": "m-james",
+      "toId": "991ab3b3-6038-4365-b47f-9093dee3a60f",
+      "type": "parent"
+    },
+    "5552024c-90d1-47a8-ade2-d29e687c2764": {
+      "id": "5552024c-90d1-47a8-ade2-d29e687c2764",
+      "createdAt": "2026-05-12T17:21:10.295Z",
+      "fromId": "5b4bad90-1ad4-47fa-ab5e-6a799af8147a",
+      "toId": "991ab3b3-6038-4365-b47f-9093dee3a60f",
       "type": "parent"
     }
   }

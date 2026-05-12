@@ -4,6 +4,14 @@ import { useNavigate } from 'react-router-dom'
 import { useTreeContext } from '../context/TreeContext'
 import styles from './MemberNode.module.css'
 
+const HomeIcon = () => (
+  <svg width="11" height="10" viewBox="0 0 11 10" fill="none"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M1 5L5.5 1L10 5" />
+    <path d="M2 4.5V9H4.5V6.5H6.5V9H9V4.5" />
+  </svg>
+)
+
 function getInitials(m) {
   return `${m.firstName?.[0] ?? ''}${m.lastName?.[0] ?? ''}`.toUpperCase()
 }
@@ -17,14 +25,20 @@ function lifespan(m) {
 
 function MemberNode({ data, selected }) {
   const navigate = useNavigate()
-  const { openEdit } = useTreeContext()
+  const { openEdit, homeId, setHomeId } = useTreeContext()
   const { member } = data
 
   const tip = lifespan(member)
+  const isHome = homeId === member.id
 
   function handleEdit(e) {
     e.stopPropagation()
     openEdit(member)
+  }
+
+  function handleHomeToggle(e) {
+    e.stopPropagation()
+    setHomeId(isHome ? null : member.id)
   }
 
   return (
@@ -40,6 +54,15 @@ function MemberNode({ data, selected }) {
       <Handle type="source" position={Position.Bottom} className={styles.handle} />
       <Handle type="target" position={Position.Left}   id="left-target"  className={styles.handle} />
       <Handle type="source" position={Position.Right}  id="right-source" className={styles.handle} />
+
+      <button
+        className={`${styles.homeBtn} ${isHome ? styles.homeActive : ''}`}
+        onClick={handleHomeToggle}
+        title={isHome ? 'Remove home designation' : 'Set as home member'}
+        aria-label={isHome ? 'Remove home' : 'Set as home'}
+      >
+        <HomeIcon />
+      </button>
 
       <button
         className={styles.editBtn}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { format, parseISO, differenceInYears } from 'date-fns'
 import { useMemberProfile } from '../hooks/useMemberProfile'
+import { useHomeId } from '../hooks/useHomeId'
 import RelativeCard from '../components/RelativeCard'
 import MemberFormModal from '../components/MemberFormModal'
 import styles from './MemberProfile.module.css'
@@ -79,6 +80,8 @@ export default function MemberProfile() {
     useMemberProfile(id)
 
   const [editOpen, setEditOpen] = useState(false)
+  const { homeId, setHomeId } = useHomeId()
+  const isHome = homeId === id
 
   // ── Loading ──────────────────────────────────────────────────────────────
   if (loading) {
@@ -125,9 +128,18 @@ export default function MemberProfile() {
         <button className={styles.backBtn} onClick={() => navigate(-1)} aria-label="Go back">
           ← Back
         </button>
-        <button className={styles.editBtn} onClick={() => setEditOpen(true)}>
-          ✎ Edit member
-        </button>
+        <div className={styles.navActions}>
+          <button
+            className={`${styles.homeBtn} ${isHome ? styles.homeBtnActive : ''}`}
+            onClick={() => setHomeId(isHome ? null : id)}
+            title={isHome ? 'Remove home designation' : 'Set as home (auto-pan on tree open)'}
+          >
+            ⌂ {isHome ? 'Home' : 'Set home'}
+          </button>
+          <button className={styles.editBtn} onClick={() => setEditOpen(true)}>
+            ✎ Edit member
+          </button>
+        </div>
       </div>
 
       {/* ── Hero card ──────────────────────────────────────────────────── */}

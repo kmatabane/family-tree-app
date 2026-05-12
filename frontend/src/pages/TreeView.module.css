@@ -75,6 +75,29 @@
   color: var(--color-text);
 }
 
+/* ── Home link (top-left) ────────────────────────── */
+.homeLink {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 10;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #555;
+  text-decoration: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: color 0.12s, background 0.12s;
+}
+
+.homeLink:hover {
+  background: #F5EDE6;
+  color: var(--color-primary-dark);
+  text-decoration: none;
+}
+
 /* ── Floating controls (bottom-right) ────────────── */
 .controls {
   position: absolute;

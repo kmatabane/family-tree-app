@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import ReactFlow, {
   Background,
   MiniMap,
@@ -14,7 +15,8 @@ import MemberFormModal from '../components/MemberFormModal'
 import RelationshipFormModal from '../components/RelationshipFormModal'
 import { TreeContext } from '../context/TreeContext'
 import { useFamilyTree } from '../hooks/useFamilyTree'
-import { buildEdge } from '../utils/treeLayout'
+import { useHomeId } from '../hooks/useHomeId'
+import { buildEdge, NODE_WIDTH, NODE_HEIGHT } from '../utils/treeLayout'
 import styles from './TreeView.module.css'
 
 const NODE_TYPES = { memberNode: MemberNode }
@@ -120,16 +122,45 @@ function FloatingControls({ onAddMember, onAddRelationship, canAddRel }) {
   )
 }
 
-// ── Auto-fit on first load ────────────────────────────────────────────────────
+// ── Initial view: center on home member or fitView ───────────────────────────
 
-function FitOnLoad({ loaded }) {
-  const { fitView } = useReactFlow()
+function InitialView({ nodes, homeId }) {
+  const { fitView, setCenter } = useReactFlow()
+  const didInitRef  = useRef(false)
+  const prevHomeRef = useRef(homeId)
+
   useEffect(() => {
-    if (loaded) {
-      const t = setTimeout(() => fitView({ padding: 0.15, duration: 400 }), 50)
+    if (nodes.length === 0) return
+
+    const centerOn = (id) => {
+      const node = nodes.find((n) => n.id === id)
+      if (!node) return false
+      setCenter(
+        node.position.x + NODE_WIDTH  / 2,
+        node.position.y + NODE_HEIGHT / 2,
+        { zoom: 1, duration: 500 },
+      )
+      return true
+    }
+
+    const homeChanged = prevHomeRef.current !== homeId
+    prevHomeRef.current = homeId
+
+    if (!didInitRef.current) {
+      didInitRef.current = true
+      const t = setTimeout(() => {
+        if (homeId) centerOn(homeId)
+        else fitView({ padding: 0.15, duration: 400 })
+      }, 50)
       return () => clearTimeout(t)
     }
-  }, [loaded, fitView])
+
+    if (homeChanged && homeId) {
+      const t = setTimeout(() => centerOn(homeId), 50)
+      return () => clearTimeout(t)
+    }
+  }, [nodes, homeId, fitView, setCenter])
+
   return null
 }
 
@@ -142,6 +173,8 @@ function TreeCanvas() {
     loading, error,
     refresh, refreshSilent,
   } = useFamilyTree()
+
+  const { homeId, setHomeId } = useHomeId()
 
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
@@ -191,8 +224,10 @@ function TreeCanvas() {
   const isEmpty = nodes.length === 0
 
   return (
-    <TreeContext.Provider value={{ openEdit }}>
+    <TreeContext.Provider value={{ openEdit, homeId, setHomeId }}>
       <div className={styles.canvasWrapper}>
+
+        <Link to="/" className={styles.homeLink}>← Home</Link>
 
         {isEmpty && (
           <div className={styles.emptyOverlay}>
@@ -221,7 +256,7 @@ function TreeCanvas() {
             maskColor="rgba(250, 247, 242, 0.7)"
             style={{ borderRadius: 8, border: '1px solid #E8DDD4' }}
           />
-          <FitOnLoad loaded={!isEmpty} />
+          <InitialView nodes={nodes} homeId={homeId} />
         </ReactFlow>
 
         <FloatingControls
